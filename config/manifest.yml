@@ -1,0 +1,9 @@
+# Defaults for bin/manifest.
+root: "."
+algorithm: "sha256"
+manifest: ".manifest.sha256"
+exclude:
+  - ".git"
+  - "node_modules"
+  - ".cache"
+follow_symlinks: false
