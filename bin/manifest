@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Entry point for checksum manifest generation and verification.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/manifest.sh
+. "$SCRIPT_DIR/../lib/manifest.sh"
+
+usage() {
+    cat <<'USAGE'
+usage: bin/manifest <command> [-c config]
+
+commands:
+  write    write a checksum manifest for the configured root
+  verify   compare the tree against the stored manifest
+  config   print the resolved configuration
+USAGE
+}
+
+main() {
+    local config="$SCRIPT_DIR/../config/manifest.yml"
+    local command=""
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -c|--config)
+                [ "$#" -ge 2 ] || die "missing value for $1"
+                config="$2"
+                shift 2
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            write|verify|config)
+                command="$1"
+                shift
+                ;;
+            *)
+                usage >&2
+                die "unknown argument: $1"
+                ;;
+        esac
+    done
+
+    [ -n "$command" ] || { usage >&2; exit 2; }
+    load_config "$config"
+
+    local root="$MANIFEST_ROOT"
+    local output="$root/$MANIFEST_FILE"
+
+    case "$command" in
+        config)
+            print_config
+            ;;
+        write)
+            write_manifest "$root" "$output"
+            printf 'wrote %s\n' "$output"
+            ;;
+        verify)
+            verify_manifest "$root" "$output"
+            ;;
+    esac
+}
+
+main "$@"
