@@ -8,17 +8,22 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
     cat <<'USAGE'
-usage: bin/manifest <command> [-c config]
+usage: bin/manifest <command> [-c config] [-r root]
 
 commands:
   write    write a checksum manifest for the configured root
   verify   compare the tree against the stored manifest
   config   print the resolved configuration
+
+options:
+  -c, --config   config file (default: config/manifest.yml)
+  -r, --root     override the root directory from the config
 USAGE
 }
 
 main() {
     local config="$SCRIPT_DIR/../config/manifest.yml"
+    local root_override=""
     local command=""
 
     while [ "$#" -gt 0 ]; do
@@ -26,6 +31,11 @@ main() {
             -c|--config)
                 [ "$#" -ge 2 ] || die "missing value for $1"
                 config="$2"
+                shift 2
+                ;;
+            -r|--root)
+                [ "$#" -ge 2 ] || die "missing value for $1"
+                root_override="$2"
                 shift 2
                 ;;
             -h|--help)
@@ -46,8 +56,10 @@ main() {
     [ -n "$command" ] || { usage >&2; exit 2; }
     load_config "$config"
 
-    local root="$MANIFEST_ROOT"
+    local root="${root_override:-$MANIFEST_ROOT}"
     local output="$root/$MANIFEST_FILE"
+
+    [ -d "$root" ] || die "root is not a directory: $root"
 
     case "$command" in
         config)
